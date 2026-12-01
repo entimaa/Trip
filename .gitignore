@@ -1,0 +1,15 @@
+node_modules/
+.env
+backend/.env
+frontend/.env
+dist/
+*.log
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+.DS_Store
+coverage/
+
+# private files (never upload)
+pass
+backend/_q.js
