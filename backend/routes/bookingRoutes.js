@@ -935,8 +935,9 @@ router.put('/:id/pay', protect, allowRoles('tourist'), async (req, res) => {
     const expiry = String(req.body.expiry || '').trim();
     const cvv = String(req.body.cvv || '').replace(/\D/g, '');
     if (cardholderName.length < 2) return res.status(400).json({ message: 'Enter the cardholder name' });
-    if (!/^4\d{15}$/.test(cardDigits))
-      return res.status(400).json({ message: 'Enter a valid 16-digit demo Visa card number' });
+    // Demo payment: any card number of 12-19 digits is accepted.
+    if (!/^\d{12,19}$/.test(cardDigits))
+      return res.status(400).json({ message: 'Enter a card number (12 to 19 digits)' });
     const expiryMatch = expiry.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
     if (!expiryMatch) return res.status(400).json({ message: 'Use a valid MM/YY expiry date' });
     const expiryDate = new Date(2000 + Number(expiryMatch[2]), Number(expiryMatch[1]), 1);

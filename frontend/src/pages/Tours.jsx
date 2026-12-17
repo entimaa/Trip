@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { motion } from 'framer-motion';
 import {
   BadgeCheck,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   Languages,
   MapPin,
@@ -45,160 +44,62 @@ const timeMinutes = (value) => {
 };
 const minutesToTime = (value) => `${pad(Math.floor(value / 60))}:${pad(value % 60)}`;
 
-function BookingCalendar({ dates, windowStart, windowEnd, value, onChange }) {
-  const infoMap = useMemo(() => new Map((dates || []).map((item) => [item.date, item])), [dates]);
-  const startDate = useMemo(() => new Date(`${windowStart || localKey(new Date())}T00:00:00`), [windowStart]);
-  const endDate = useMemo(() => {
-    if (windowEnd) return new Date(`${windowEnd}T00:00:00`);
-    const fallbackEnd = new Date();
-    fallbackEnd.setDate(fallbackEnd.getDate() + 60);
-    return fallbackEnd;
-  }, [windowEnd]);
+// Compact date picker: lists only the dates the guide opened, grouped by month.
+function AvailableDates({ dates, value, onChange }) {
   const months = useMemo(() => {
-    const result = [];
-    const cursor = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-    const last = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
-    while (cursor <= last) {
-      result.push(`${cursor.getFullYear()}-${pad(cursor.getMonth() + 1)}`);
-      cursor.setMonth(cursor.getMonth() + 1);
-    }
-    return result;
-  }, [startDate, endDate]);
-  const [activeMonth, setActiveMonth] = useState('');
-  useEffect(() => {
-    const selectedMonth = value?.slice(0, 7);
-    if (selectedMonth && months.includes(selectedMonth)) setActiveMonth(selectedMonth);
-    else if (!activeMonth || !months.includes(activeMonth)) setActiveMonth(months[0] || '');
-  }, [months, value, activeMonth]);
-  const activeIndex = Math.max(0, months.indexOf(activeMonth));
-  const goMonth = (direction) => {
-    const next = activeIndex + direction;
-    if (next >= 0 && next < months.length) setActiveMonth(months[next]);
-  };
-  const [year, month] = (activeMonth || '1970-01').split('-').map(Number);
-  const firstWeekday = new Date(year, month - 1, 1).getDay();
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const monthDays = Array.from({ length: daysInMonth }, (_, i) => {
-    const date = new Date(year, month - 1, i + 1);
-    const key = localKey(date);
-    return { date, key, info: infoMap.get(key), insideWindow: date >= startDate && date <= endDate };
-  });
-  const selectedInfo = value ? infoMap.get(value) : null;
-  const bookableCount = monthDays.filter(
-    ({ info, insideWindow }) => insideWindow && info?.status === 'available'
-  ).length;
-  const activeMonthDate = activeMonth ? new Date(`${activeMonth}-01T00:00:00`) : null;
+    const groups = new Map();
+    [...(dates || [])]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .forEach((item) => {
+        const key = item.date.slice(0, 7);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      });
+    return [...groups.entries()];
+  }, [dates]);
+  const availableCount = (dates || []).filter((item) => item.status === 'available').length;
+  const asDate = (key) => new Date(`${key}T00:00:00`);
   return (
-    <section className="departurePicker practicalCalendar fullMonthCalendar">
-      <div className="departureHead">
+    <section className="datePicker">
+      <div className="datePickerHead">
         <div>
-          <span className="eyebrow dark">60-DAY LIVE CALENDAR</span>
           <h3>Choose your departure</h3>
-          <p>Accepted departures are locked. Your own pending request is also disabled to prevent duplicates.</p>
+          <p>
+            {availableCount
+              ? `${availableCount} date${availableCount === 1 ? '' : 's'} available in the next 60 days`
+              : 'No available dates right now. Please check again later.'}
+          </p>
         </div>
         <CalendarDays />
       </div>
-      <div className="calendarMonthNav" aria-label="Calendar month navigation">
-        <button type="button" className="calendarArrow" onClick={() => goMonth(-1)} disabled={activeIndex <= 0}>
-          <ChevronLeft />
-        </button>
-        <div className="calendarCurrentMonth">
-          <b>{activeMonthDate?.toLocaleDateString('en', { month: 'long' })}</b>
-          <span>{activeMonthDate?.getFullYear()}</span>
-        </div>
-        <button
-          type="button"
-          className="calendarArrow"
-          onClick={() => goMonth(1)}
-          disabled={activeIndex >= months.length - 1}
-        >
-          <ChevronRight />
-        </button>
-      </div>
-      <div className="calendarMonthTabs" role="tablist">
-        {months.map((monthKey) => {
-          const d = new Date(`${monthKey}-01T00:00:00`);
-          return (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeMonth === monthKey}
-              className={activeMonth === monthKey ? 'active' : ''}
-              key={monthKey}
-              onClick={() => setActiveMonth(monthKey)}
-            >
-              <b>{d.toLocaleDateString('en', { month: 'long' })}</b>
-              <span>{d.getFullYear()}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="calendarStatusBar">
-        <span>
-          <i className="available" /> Available
-        </span>
-        <span>
-          <i className="requested" /> Request sent
-        </span>
-        <span>
-          <i className="sold" /> Booked
-        </span>
-        <span>
-          <i className="closed" /> Closed
-        </span>
-        <b>
-          {bookableCount} available date{bookableCount === 1 ? '' : 's'} this month
-        </b>
-      </div>
-      <div className="monthCalendarWeek">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-          <span key={day}>{day}</span>
-        ))}
-      </div>
-      <div className="monthCalendarGrid">
-        {Array.from({ length: firstWeekday }, (_, i) => (
-          <i key={`blank-${i}`} />
-        ))}
-        {monthDays.map(({ date, key, info, insideWindow }) => {
-          const booked = info?.status === 'booked',
-            requested = info?.status === 'requested',
-            available = info?.status === 'available',
-            closed = !insideWindow || !info,
-            disabled = closed || booked || requested;
-          return (
-            <button
-              type="button"
-              key={key}
-              disabled={disabled}
-              className={`monthDay ${value === key ? 'selected' : ''} ${available ? 'available' : ''} ${booked ? 'soldOut booked' : ''} ${requested ? 'requested' : ''} ${closed ? 'closed' : ''}`}
-              onClick={() => !disabled && onChange(key)}
-            >
-              <span>{date.getDate()}</span>
-              <small>{requested ? 'Request sent' : booked ? 'BOOKED 🔒' : available ? 'Available' : 'Closed'}</small>
-            </button>
-          );
-        })}
-      </div>
-      {selectedInfo?.status === 'available' && (
-        <div className="selectedDeparture">
-          <div className="selectedCheck">✓</div>
-          <div>
-            <small>YOUR DEPARTURE</small>
-            <b>
-              {new Date(`${value}T00:00:00`).toLocaleDateString('en', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric'
-              })}
-            </b>
-            <span>Now choose arrival details, meeting point and time.</span>
+      {months.map(([monthKey, items]) => (
+        <div className="dateMonth" key={monthKey}>
+          <div className="dateMonthName">
+            <b>{asDate(`${monthKey}-01`).toLocaleDateString('en', { month: 'long' })}</b>
+            <span>{monthKey.slice(0, 4)}</span>
           </div>
-          <button type="button" onClick={() => onChange('')}>
-            Change date
-          </button>
+          <div className="dateChips">
+            {items.map(({ date: key, status }) => {
+              const day = asDate(key);
+              return (
+                <button
+                  type="button"
+                  key={key}
+                  disabled={status !== 'available'}
+                  aria-pressed={value === key}
+                  className={`dateChip ${status} ${value === key ? 'selected' : ''}`}
+                  onClick={() => onChange(value === key ? '' : key)}
+                >
+                  <small>{day.toLocaleDateString('en', { weekday: 'short' })}</small>
+                  <b>{day.getDate()}</b>
+                  {status === 'booked' && <em>Booked</em>}
+                  {status === 'requested' && <em>Request sent</em>}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      )}
+      ))}
     </section>
   );
 }
@@ -356,6 +257,19 @@ export default function Tours() {
     if (requestedMeetingTime && !timeSlots.includes(requestedMeetingTime)) setRequestedMeetingTime('');
   }, [timeSlots, requestedMeetingTime]);
 
+  // While the booking window is open: lock the page behind it and let Esc close it.
+  useEffect(() => {
+    if (!selected) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setSelected(null);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [selected]);
+
   const resetBookingForm = () => {
     setDate('');
     setTravelers(1);
@@ -380,6 +294,7 @@ export default function Tours() {
       return;
     }
     setSelected(t);
+    setAvailability(null);
     resetBookingForm();
     setReviews([]);
     try {
@@ -582,7 +497,13 @@ export default function Tours() {
             transition={{ delay: Math.min(i, 8) * 0.04 }}
           >
             <div className="tourMedia">
-              <img src={getImage(t.image)} alt={t.title} loading="lazy" />
+              <img
+                className="tourOpenImage"
+                src={getImage(t.image)}
+                alt={t.title}
+                loading="lazy"
+                onClick={() => open(t)}
+              />
               <FavoriteButton tour={t} />
               {campaignFor(t._id) && <span className="saleRibbon">-{campaignFor(t._id).percent}%</span>}
               {(t.video || t.videoUrl) && (
@@ -639,14 +560,32 @@ export default function Tours() {
           </motion.article>
         ))}
       </div>
-      {selected && (
-        <div className="modal">
-          <div className="modalCard wideBooking smartMeetingModal">
-            <button className="modalClose" onClick={() => setSelected(null)}>
+      {selected && createPortal(
+        <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
+          <div
+            className="modalCard wideBooking smartMeetingModal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Book ${selected.title}`}
+          >
+            <button className="modalClose" aria-label="Close" onClick={() => setSelected(null)}>
               <X />
             </button>
             <span className="eyebrow dark">Request first · agree on meeting · pay after acceptance</span>
             <h2>{selected.title}</h2>
+            {availability ? (
+              <AvailableDates
+                dates={availability.dates || []}
+                value={date}
+                onChange={(value) => {
+                  setDate(value);
+                  setRequestedMeetingTime('');
+                  if (arrivalMode === 'flight' && !landingDate) setLandingDate(value);
+                }}
+              />
+            ) : (
+              !error && <p className="datePickerLoading">Loading available dates...</p>
+            )}
             <div className="guidePlanSummary">
               <p>
                 <b>Meeting start window:</b> {from} – {until}
@@ -682,20 +621,6 @@ export default function Tours() {
                 </div>
               </section>
             )}
-            {availability && (
-              <BookingCalendar
-                dates={availability.dates || []}
-                windowStart={availability.windowStart}
-                windowEnd={availability.windowEnd}
-                value={date}
-                onChange={(value) => {
-                  setDate(value);
-                  setRequestedMeetingTime('');
-                  if (arrivalMode === 'flight' && !landingDate) setLandingDate(value);
-                }}
-              />
-            )}
-
             {date && (
               <section className="meetingPlanner">
                 <div className="meetingPlannerHead">
@@ -929,7 +854,8 @@ export default function Tours() {
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </main>
   );

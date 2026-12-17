@@ -15,9 +15,11 @@
     "migrate:booking-index": "node scripts/migrateBookingCapacityIndex.js",
     "migrate:capacity": "node scripts/migrateBookingCapacityIndex.js",
     "seed:fresh": "node scripts/resetDemoData.js",
+    "seed:sample": "node scripts/seedSampleData.js",
     "accounts": "node scripts/listAccounts.js",
     "create-admin": "node scripts/createAdmin.js",
-    "check-uploads": "node scripts/checkUploads.js"
+    "check-uploads": "node scripts/checkUploads.js",
+    "test-email": "node scripts/testEmail.js"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

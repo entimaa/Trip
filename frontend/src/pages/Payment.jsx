@@ -59,7 +59,7 @@ export default function Payment() {
   const formatCard = (v) =>
     v
       .replace(/\D/g, '')
-      .slice(0, 16)
+      .slice(0, 19)
       .replace(/(.{4})/g, '$1 ')
       .trim();
   const formatExpiry = (value) => {
@@ -71,7 +71,7 @@ export default function Payment() {
     setError('');
     const digits = form.card.replace(/\D/g, '');
     if (!form.name.trim()) return setError('Enter the cardholder name.');
-    if (!/^4\d{15}$/.test(digits)) return setError('Enter a valid 16-digit demo Visa card number starting with 4.');
+    if (!/^\d{12,19}$/.test(digits)) return setError('Enter a card number (12 to 19 digits).');
     if (!validFutureExpiry(form.expiry)) return setError('Enter a valid future expiry date using MM/YY.');
     if (!/^\d{3,4}$/.test(form.cvv)) return setError('Enter a valid CVV.');
     if (left <= 0) return setError('This payment reservation has expired.');
@@ -203,7 +203,7 @@ export default function Payment() {
                 autoComplete="cc-number"
                 value={form.card}
                 onChange={(e) => setForm({ ...form, card: formatCard(e.target.value) })}
-                placeholder="4000 0000 0000 0000"
+                placeholder="1234 5678 9012 3456"
               />
             </div>
           </label>

@@ -1531,3 +1531,59 @@ button.textLink {
 .monthDays input { width: 80px; margin: 0; }
 .salePreview { margin-top: 8px; }
 .salePreview > small { display: block; margin-bottom: 8px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+
+/* Admin > Guides > Pending approvals: photo on top so the text and buttons are never cut off */
+.requestCard { grid-template-columns: minmax(0, 1fr); grid-template-rows: 220px 1fr; }
+.requestCard img { height: 220px; object-position: center 25%; }
+.requestCard > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.requestCard .row { flex-wrap: wrap; margin-top: auto; }
+.requestCard .row button { flex: 1 1 auto; justify-content: center; white-space: nowrap; overflow-wrap: normal; }
+
+/* Tours page: the two card buttons sit side by side when they fit, otherwise one under the other */
+.tourCardActions { display: flex; flex-wrap: wrap; margin-top: auto; padding-top: 16px; }
+.tourCardActions .full { flex: 1 1 auto; width: auto; margin-top: 0; min-height: 48px; white-space: nowrap; }
+
+/* Booking window: opens above the page with a blurred background */
+.modal {
+  position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; padding: 20px;
+  background: rgba(11, 19, 32, 0.45); backdrop-filter: blur(10px);
+}
+.modalCard {
+  position: relative; width: 100%; max-height: calc(100dvh - 40px); overflow: auto; overscroll-behavior: contain;
+  padding: 28px; border-radius: 26px; background: #fffdf8; box-shadow: 0 30px 80px rgba(11, 19, 32, 0.35);
+}
+.modalCard.smartMeetingModal { max-width: 760px; }
+.modalCard > h2 { margin: 8px 52px 16px 0; }
+.modalClose { cursor: pointer; border: 1px solid #e5e1d8; }
+.tourOpenImage { cursor: pointer; }
+
+/* Compact date picker (only the dates the guide opened) */
+.datePicker { margin: 0 0 18px; padding: 18px 20px 8px; border: 1px solid #e5e1d8; border-radius: 20px; background: #fff; }
+.datePickerHead { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 14px; }
+.datePickerHead h3 { margin: 0; }
+.datePickerHead p { margin: 4px 0 0; color: #566070; font-size: 14px; }
+.datePickerHead svg { flex: none; color: #b88917; }
+.datePickerLoading { padding: 28px 0; text-align: center; color: #566070; }
+.dateMonth { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #eee9de; }
+.dateMonthName b, .dateMonthName span { display: block; }
+.dateMonthName span { color: #566070; font-size: 13px; }
+.dateChips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dateChip {
+  display: grid; justify-items: center; align-content: center; min-width: 64px; min-height: 60px; padding: 8px 10px;
+  border: 1px solid #d8d1c0; border-radius: 14px; background: #fff; color: #132238; cursor: pointer;
+}
+.dateChip small { font-size: 12px; color: #566070; }
+.dateChip b { font-size: 19px; line-height: 1.2; }
+.dateChip em { font-size: 11px; font-style: normal; font-weight: 700; }
+.dateChip:hover:not(:disabled):not(.selected) { border-color: #b88917; background: #fff6d8; }
+.dateChip.selected { border-color: #132238; background: #132238; color: #fff; }
+.dateChip.selected small { color: #f7d56a; }
+.dateChip:disabled { cursor: not-allowed; background: #f3f1ec; color: #6b7280; }
+.dateChip.booked em { color: #a32d2d; }
+.dateChip.requested em { color: #854f0b; }
+@media (max-width: 560px) {
+  .modal { padding: 10px; }
+  .modalCard { max-height: calc(100dvh - 20px); padding: 20px 16px; border-radius: 20px; }
+  .dateMonth { grid-template-columns: 1fr; gap: 8px; }
+  .dateMonthName b, .dateMonthName span { display: inline; margin-right: 6px; }
+}
