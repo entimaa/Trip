@@ -48,6 +48,15 @@ const TOURS = [
   { guide: 'hana.guide@tripstep.test', title: 'Kyoto Temples & Tea Ceremony', city: 'Kyoto, Japan', price: 190, durationDays: 2, duration: '2 days / 1 night', capacity: 8, image: img('photo-1493976040374-85c8e12f0c0e'), description: 'Fushimi Inari gates, Kinkaku-ji and a traditional tea ceremony in Gion.', itinerary: ['Fushimi Inari', 'Kinkaku-ji', 'Arashiyama bamboo grove', 'Gion tea ceremony'], meeting: ['Kyoto Station', 'Kyoto Station, Kyoto'] }
 ];
 
+// Profile picture with the guide's initials (self-contained, no external image needed).
+const AVATAR_COLORS = ['#0f766e', '#1d4ed8', '#b45309', '#be123c', '#6d28d9', '#047857', '#c2410c', '#0369a1'];
+function avatarFor(name, index) {
+  const initials = name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const color = AVATAR_COLORS[index % AVATAR_COLORS.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="${color}"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" font-family="Arial, sans-serif" font-size="160" font-weight="700" fill="#ffffff">${initials}</text></svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+}
+
 function plusDays(base, amount) {
   const d = new Date(base);
   d.setUTCDate(d.getUTCDate() + amount);
@@ -59,11 +68,23 @@ run(async () => {
   const touristPass = await bcrypt.hash(TOURIST_PASSWORD, 10);
   let guidesAdded = 0, touristsAdded = 0, toursAdded = 0;
 
-  for (const g of GUIDES) {
-    if (await User.exists({ email: g.email })) continue;
+  let photosAdded = 0;
+  for (const [index, g] of GUIDES.entries()) {
+    const image = avatarFor(g.name, index);
+    const existing = await User.findOne({ email: g.email });
+    if (existing) {
+      // Guides added by an earlier run had no photo: give them one (keeps any photo set since).
+      if (!existing.image) {
+        existing.image = image;
+        await existing.save();
+        photosAdded++;
+      }
+      continue;
+    }
     const { status, ...profile } = g;
     await User.create({
       ...profile,
+      image,
       password: guidePass,
       role: 'guide',
       isApproved: status === 'approved',
@@ -102,7 +123,7 @@ run(async () => {
     toursAdded++;
   }
 
-  console.log(`✅ Added ${guidesAdded} guides, ${touristsAdded} tourists, ${toursAdded} tours (nothing was deleted).`);
+  console.log(`✅ Added ${guidesAdded} guides (${photosAdded} existing guides got a photo), ${touristsAdded} tourists, ${toursAdded} tours (nothing was deleted).`);
   console.log(`   Guides password: ${GUIDE_PASSWORD}   Tourists password: ${TOURIST_PASSWORD}`);
   console.log('   Pending guides waiting for admin approval: erik.guide@tripstep.test, nour.guide@tripstep.test');
 });
