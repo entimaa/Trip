@@ -4,8 +4,6 @@ backend/.env
 frontend/.env
 dist/
 *.log
-backend/uploads/*
-!backend/uploads/.gitkeep
 
 .DS_Store
 coverage/
